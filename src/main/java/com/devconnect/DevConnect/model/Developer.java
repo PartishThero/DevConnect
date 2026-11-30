@@ -77,10 +77,11 @@ public class Developer {
         return skills;
     }
 
-    // Is this method safe?
     public void setSkills(List<String> skills) {
         if (skills == null) {
-            this.skills = skills;
+            this.skills = new ArrayList<>();
+        } else {
+            this.skills = new ArrayList<>(skills);
         }
     }
 

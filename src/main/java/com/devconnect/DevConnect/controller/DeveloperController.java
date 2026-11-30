@@ -6,7 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
+import java.util.*;
 
 @RestController
 @RequestMapping("/api/v1/developers")
@@ -58,5 +58,16 @@ public class DeveloperController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
         return ResponseEntity.status(HttpStatus.OK).body(updated);
+    }
+
+    @PatchMapping("/{id}")
+    public ResponseEntity<Developer> updateDeveloper(
+            @PathVariable Long id,
+            @RequestBody Map<String, Object> updatedValues) {
+        Developer updated = developerService.updateDeveloper(id, updatedValues);
+        if (updated == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+        return ResponseEntity.ok(updated);
     }
 }
