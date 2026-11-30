@@ -25,7 +25,7 @@ public class DeveloperServiceImpl implements DeveloperService {
     }
 
     @Override
-    public List<Developer> getaDeveloperBySkill(String skill) { // Note: matches typo in your interface
+    public List<Developer> getaDeveloperBySkill(String skill) {
         List<Developer> developersWithSkill = new ArrayList<>();
         for (Developer developer : developers.values()) {
             if (developer.getSkills() != null && developer.getSkills().contains(skill)) {
@@ -37,11 +37,10 @@ public class DeveloperServiceImpl implements DeveloperService {
 
     @Override
     public Developer addDeveloper(Developer newDeveloper) {
-        // Check Duplicates
         for (Developer existingDeveloper : developers.values()) {
             if (existingDeveloper.getEmail().equals(newDeveloper.getEmail()) ||
                 existingDeveloper.getPhoneNumber().equals(newDeveloper.getPhoneNumber())) {
-                return null; // Or throw a custom DuplicateDeveloperException
+                return null;
             }
         }
 
@@ -51,7 +50,7 @@ public class DeveloperServiceImpl implements DeveloperService {
     }
 
     @Override
-    public Developer replacDeveloper(Long developerId, Developer newDeveloper) { // Note: matches typo in your interface
+    public Developer replacDeveloper(Long developerId, Developer newDeveloper) {
         if (!developers.containsKey(developerId)) {
             return null;
         }
