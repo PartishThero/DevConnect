@@ -1,15 +1,25 @@
 package com.devconnect.DevConnect.service.Impl;
 
 import com.devconnect.DevConnect.model.Developer;
+import com.devconnect.DevConnect.repository.DeveloperRepository;
 import com.devconnect.DevConnect.service.DeveloperService;
+
+import jakarta.persistence.EntityNotFoundException;
+
 import org.springframework.stereotype.Service;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+@SuppressWarnings("unused")
 
 @Service
 public class DeveloperServiceImpl implements DeveloperService {
+    private final DeveloperRepository developerRepository;
+
+    public DeveloperServiceImpl(DeveloperRepository developerRepository) {
+        this.developerRepository = developerRepository;
+    }
 
     // In Memory Storage
     // ConcurrentHashMap - Thread safe hashmap - safe for concurrent requests.
@@ -18,36 +28,32 @@ public class DeveloperServiceImpl implements DeveloperService {
 
     @Override
     public List<Developer> getAllDevelopers() {
-        return new ArrayList<>(developerStore.values());
+        List<Developer> allDevelopers = developerRepository.findAll();
+        return allDevelopers;
     }
 
     @Override
-    public Developer getDeveloperByID(Long developerId) {
-        return developerStore.get(developerId);
+    public Developer getDeveloperByID(Long developerId) { //Try and Catch as the jpa function says that it will provide with a entityNotFoundExecption if none is found. 
+        try {
+            Developer developer = developerRepository.getReferenceById(developerId);   
+            return developer;
+        } catch (EntityNotFoundException e) {
+            e.printStackTrace();
+            return null;
+        }
     }
 
     @Override
     public List<Developer> getDevelopersBySkill(String skill) {
-        List<Developer> developersWithSkill = new ArrayList<>();
-        for (Developer developer : developerStore.values()) {
-            if (developer.getSkills() != null && developer.getSkills().contains(skill)) {
-                developersWithSkill.add(developer);
-            }
-        }
-        return developersWithSkill;
+        List<Developer> DeveloperWithSkills = developerRepository.findDevelopersBySkill(skill);
+        return DeveloperWithSkills;
     }
 
     @Override
     public Developer addDeveloper(Developer newDeveloper) {
-        for (Developer existingDeveloper : developerStore.values()) {
-            if (newDeveloper.getEmail() != null
-                    && newDeveloper.getEmail().equals(existingDeveloper.getEmail())
-                    || newDeveloper.getPhoneNumber() != null
-                    && newDeveloper.getPhoneNumber().equals(existingDeveloper.getPhoneNumber())) {
-                return null;
-            }
+        if (developerRepository.findByEmail(newDeveloper.getEmail()).isPresent() ||  developerRepository.findByPhoneNumber(newDeveloper.getPhoneNumber()).isPresent()){
+            return null;
         }
-
         newDeveloper.setDeveloperId(idCounter.getAndIncrement());
         developerStore.put(newDeveloper.getDeveloperId(), newDeveloper);
         return newDeveloper;
