@@ -26,7 +26,7 @@ public class DeveloperController {
 
     @GetMapping("/{id}")
     public ResponseEntity<Developer> getDeveloperByID(@PathVariable Long id) {
-        Developer developer = developerService.getDeveloperById(id);
+        Developer developer = developerService.getDeveloperByID(id);
         if (developer == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
@@ -34,12 +34,12 @@ public class DeveloperController {
     }
 
     @GetMapping("/search")
-    public List<Developer> getDevelopersBySkill(
+    public ResponseEntity<List<Developer>> getDevelopersBySkill(
             @RequestParam String skill,
             @RequestParam(required = false) String name,
             @RequestParam(defaultValue = "0") int count
     ) {
-        return developerService.getaDeveloperBySkill(skill);
+        return ResponseEntity.ok(developerService.getDevelopersBySkill(skill));
     }
 
     @PostMapping
@@ -53,11 +53,11 @@ public class DeveloperController {
 
     @PutMapping("/{id}")
     public ResponseEntity<Developer> replaceDeveloper(@PathVariable Long id, @RequestBody Developer developer) {
-        Developer updated = developerService.replacDeveloper(id, developer);
+        Developer updated = developerService.replaceDeveloper(id, developer);
         if (updated == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
-        return ResponseEntity.status(HttpStatus.OK).body(updated);
+        return ResponseEntity.ok(updated);
     }
 
     @PatchMapping("/{id}")

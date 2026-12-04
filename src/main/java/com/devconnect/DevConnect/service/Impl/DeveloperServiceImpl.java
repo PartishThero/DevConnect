@@ -11,23 +11,25 @@ import java.util.concurrent.atomic.AtomicLong;
 @Service
 public class DeveloperServiceImpl implements DeveloperService {
 
-    private final Map<Long, Developer> developers = new ConcurrentHashMap<>();
+    // In Memory Storage
+    // ConcurrentHashMap - Thread safe hashmap - safe for concurrent requests.
+    private final Map<Long, Developer> developerStore = new ConcurrentHashMap<>();
     private final AtomicLong idCounter = new AtomicLong(1);
 
     @Override
     public List<Developer> getAllDevelopers() {
-        return new ArrayList<>(developers.values());
+        return new ArrayList<>(developerStore.values());
     }
 
     @Override
-    public Developer getDeveloperById(Long developerId) {
-        return developers.get(developerId);
+    public Developer getDeveloperByID(Long developerId) {
+        return developerStore.get(developerId);
     }
 
     @Override
-    public List<Developer> getaDeveloperBySkill(String skill) {
+    public List<Developer> getDevelopersBySkill(String skill) {
         List<Developer> developersWithSkill = new ArrayList<>();
-        for (Developer developer : developers.values()) {
+        for (Developer developer : developerStore.values()) {
             if (developer.getSkills() != null && developer.getSkills().contains(skill)) {
                 developersWithSkill.add(developer);
             }
@@ -37,7 +39,7 @@ public class DeveloperServiceImpl implements DeveloperService {
 
     @Override
     public Developer addDeveloper(Developer newDeveloper) {
-        for (Developer existingDeveloper : developers.values()) {
+        for (Developer existingDeveloper : developerStore.values()) {
             if (newDeveloper.getEmail() != null
                     && newDeveloper.getEmail().equals(existingDeveloper.getEmail())
                     || newDeveloper.getPhoneNumber() != null
@@ -46,25 +48,25 @@ public class DeveloperServiceImpl implements DeveloperService {
             }
         }
 
-        newDeveloper.setId(idCounter.getAndIncrement());
-        developers.put(newDeveloper.getId(), newDeveloper);
+        newDeveloper.setDeveloperId(idCounter.getAndIncrement());
+        developerStore.put(newDeveloper.getDeveloperId(), newDeveloper);
         return newDeveloper;
     }
 
     @Override
-    public Developer replacDeveloper(Long developerId, Developer newDeveloper) {
-        if (!developers.containsKey(developerId)) {
+    public Developer replaceDeveloper(Long developerId, Developer newDeveloper) {
+        if (!developerStore.containsKey(developerId)) {
             return null;
         }
 
-        newDeveloper.setId(developerId);
-        developers.put(developerId, newDeveloper);
+        newDeveloper.setDeveloperId(developerId);
+        developerStore.put(developerId, newDeveloper);
         return newDeveloper;
     }
 
     @Override
     public Developer updateDeveloper(Long developerId, Map<String, Object> updatedValues) {
-        Developer developer = developers.get(developerId);
+        Developer developer = developerStore.get(developerId);
         if (developer == null || updatedValues == null) {
             return null;
         }

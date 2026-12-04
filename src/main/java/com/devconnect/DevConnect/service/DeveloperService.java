@@ -5,10 +5,19 @@ import com.devconnect.DevConnect.model.Developer;
 import java.util.*;
 
 public interface DeveloperService {
+
+    /*
+    Returns all the developers present in the Developer Store
+     */
     List<Developer> getAllDevelopers();
-    Developer getDeveloperById(Long developerId);
-    List<Developer> getaDeveloperBySkill(String skill);
+
+    Developer getDeveloperByID(Long developerId);
+
+    List<Developer> getDevelopersBySkill(String skill);
+
     Developer addDeveloper(Developer newDeveloper);
-    Developer replacDeveloper(Long developerId, Developer newDeveloper);
+
+    Developer replaceDeveloper(Long developerId, Developer newDeveloper);
+
     Developer updateDeveloper(Long developerId, Map<String, Object> updatedValues);
 }
