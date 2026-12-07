@@ -19,7 +19,7 @@ public class Project {
     @Column(name = "project_id")
     private Long projectId;
 
-    @Column(name = "developer_id", nullable = false)
+    @Column(name = "developer_id")
     private Long developerId;
 
     @Column(name = "title", nullable = false)
@@ -28,13 +28,19 @@ public class Project {
     @Column(name = "description", nullable = false)
     private String description;
 
-    @Column(name = "status")
-    private String status;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    private ProjectStatus status = ProjectStatus.OPEN;
+
+    // Many to One with owners is defined.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_id", nullable = false)
+    private Developer owner;
 
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name = "project_tech_stack",
             joinColumns = @JoinColumn(name = "project_id"))
-    private List<String> techStack;
+    private List<String> techStack = new ArrayList<>();
 
     @Column(name = "repository_url")
     private String repositoryUrl;
@@ -42,27 +48,24 @@ public class Project {
     @Column(name = "live_url")
     private String liveUrl;
 
-    @Column(name = "created_at")
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    @Column(name = "updated_at")
+    @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
     @PrePersist
-    protected void onCreate() {
+    public void onCreate() {
         this.createdAt = LocalDateTime.now();
-        this.updatedAt = LocalDateTime.now();
+        this.updatedAt = this.createdAt;
     }
 
     @PreUpdate
-    protected void onUpdate() {
+    public void onUpdate() {
         this.updatedAt = LocalDateTime.now();
     }
 
-    public Project() {
-        this.techStack = new ArrayList<>();
-        this.createdAt = LocalDateTime.now();
-    }
+    public Project() {} // No Arg Constructor required by Spring JPA
 
     public Project(Long projectId, Long developerId, String title, String description) {
         this.projectId = projectId;
@@ -82,7 +85,10 @@ public class Project {
     }
 
     public Long getDeveloperId() {
-        return developerId;
+        if (developerId != null) {
+            return developerId;
+        }
+        return owner != null ? owner.getDeveloperId() : null;
     }
 
     public void setDeveloperId(Long developerId) {
@@ -105,12 +111,28 @@ public class Project {
         this.description = description;
     }
 
-    public String getStatus() {
+    public ProjectStatus getStatus() {
         return status;
     }
 
-    public void setStatus(String status) {
+    public void setStatus(ProjectStatus status) {
         this.status = status;
+    }
+
+    public void setStatus(String status) {
+        if (status == null || status.isBlank()) {
+            this.status = null;
+            return;
+        }
+        this.status = ProjectStatus.valueOf(status.trim().toUpperCase());
+    }
+
+    public Developer getOwner() {
+        return owner;
+    }
+
+    public void setOwner(Developer owner) {
+        this.owner = owner;
     }
 
     public List<String> getTechStack() {

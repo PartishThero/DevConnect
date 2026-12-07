@@ -1,6 +1,7 @@
 package com.devconnect.DevConnect.service.Impl;
 
 import com.devconnect.DevConnect.model.Developer;
+import com.devconnect.DevConnect.model.Skill;
 import com.devconnect.DevConnect.repository.DeveloperRepository;
 import com.devconnect.DevConnect.service.DeveloperService;
 import jakarta.persistence.EntityNotFoundException;
@@ -48,12 +49,6 @@ public class DeveloperServiceImpl implements DeveloperService {
             return null;
         }
 
-        newDeveloper.addSkill("React");
-        newDeveloper.addSkill("Java");
-        newDeveloper.addSkill("JavaScript");
-        newDeveloper.addSkill("Python");
-        newDeveloper.addSkill("Numpy");
-
         return developerRepository.save(newDeveloper);
     }
 
@@ -94,10 +89,23 @@ public class DeveloperServiceImpl implements DeveloperService {
         if (updatedValues.containsKey("skills")) {
             Object skillsValue = updatedValues.get("skills");
             if (skillsValue instanceof List<?>) {
-                List<String> skills = new ArrayList<>();
-                for (Object skill : (List<?>) skillsValue) {
-                    if (skill != null) {
-                        skills.add(skill.toString());
+                List<Skill> skills = new ArrayList<>();
+                for (Object item : (List<?>) skillsValue) {
+                    if (item instanceof Skill skill) {
+                        skills.add(skill);
+                    } else if (item instanceof Map<?, ?> skillMap) {
+                        String name = asString(skillMap.get("name"));
+                        String category = asString(skillMap.get("category"));
+                        if (name != null) {
+                            Skill skill = new Skill(name, category != null ? category : "General");
+                            Object skillId = skillMap.get("skillId");
+                            if (skillId != null) {
+                                skill.setSkillId(Long.valueOf(skillId.toString()));
+                            }
+                            skills.add(skill);
+                        }
+                    } else if (item != null) {
+                        skills.add(new Skill(item.toString(), "General"));
                     }
                 }
                 developer.setSkills(skills);

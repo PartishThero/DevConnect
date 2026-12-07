@@ -70,7 +70,7 @@ public interface DeveloperRepository extends JpaRepository<Developer, Long> {
      *   - Filters where skill name matches (case insensitive)
      */
     @Query("SELECT DISTINCT d FROM Developer d JOIN d.skills s" +
-            " WHERE LOWER(s) = LOWER(:skillName)")
+            " WHERE LOWER(s.name) = LOWER(:skillName)")
     List<Developer> findDevelopersBySkill(@Param("skillName") String skill);
 
     /**
@@ -79,5 +79,12 @@ public interface DeveloperRepository extends JpaRepository<Developer, Long> {
      * @param phoneNumber
      * @return
      */
+
+
     Optional<Developer> findByEmailOrPhoneNumber(String email, String phoneNumber);
+
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM developers WHERE " +
+            "email = :email OR phone_number = :phoneNumber)", nativeQuery = true)
+    boolean existsByEmailOrPhoneNumber(@Param("email") String email, @Param("phoneNumber") String phoneNumber);
+
 }
