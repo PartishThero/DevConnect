@@ -2,12 +2,13 @@ package com.devconnect.DevConnect.service;
 
 import com.devconnect.DevConnect.model.Developer;
 
-import java.util.*;
+import java.util.List;
+import java.util.Map;
 
 public interface DeveloperService {
 
     /*
-    Returns all the developers present in the Developer Store
+     * Returns all the developers present in the Developer Store
      */
     List<Developer> getAllDevelopers();
 

@@ -3,40 +3,32 @@ package com.devconnect.DevConnect.service.Impl;
 import com.devconnect.DevConnect.model.Developer;
 import com.devconnect.DevConnect.repository.DeveloperRepository;
 import com.devconnect.DevConnect.service.DeveloperService;
-
 import jakarta.persistence.EntityNotFoundException;
-
 import org.springframework.stereotype.Service;
 
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
-@SuppressWarnings("unused")
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 @Service
 public class DeveloperServiceImpl implements DeveloperService {
+
     private final DeveloperRepository developerRepository;
 
     public DeveloperServiceImpl(DeveloperRepository developerRepository) {
         this.developerRepository = developerRepository;
     }
 
-    // In Memory Storage
-    // ConcurrentHashMap - Thread safe hashmap - safe for concurrent requests.
-    private final Map<Long, Developer> developerStore = new ConcurrentHashMap<>();
-    private final AtomicLong idCounter = new AtomicLong(1);
-
     @Override
     public List<Developer> getAllDevelopers() {
-        List<Developer> allDevelopers = developerRepository.findAll();
-        return allDevelopers;
+        return developerRepository.findAll();
     }
 
     @Override
-    public Developer getDeveloperByID(Long developerId) { //Try and Catch as the jpa function says that it will provide with a entityNotFoundExecption if none is found. 
+    public Developer getDeveloperByID(Long developerId) {
         try {
-            Developer developer = developerRepository.getReferenceById(developerId);   
-            return developer;
+            return developerRepository.getReferenceById(developerId);
         } catch (EntityNotFoundException e) {
             e.printStackTrace();
             return null;
@@ -45,37 +37,44 @@ public class DeveloperServiceImpl implements DeveloperService {
 
     @Override
     public List<Developer> getDevelopersBySkill(String skill) {
-        List<Developer> DeveloperWithSkills = developerRepository.findDevelopersBySkill(skill);
-        return DeveloperWithSkills;
+        return developerRepository.findDevelopersBySkill(skill);
     }
 
     @Override
     public Developer addDeveloper(Developer newDeveloper) {
-        if (developerRepository.findByEmail(newDeveloper.getEmail()).isPresent() ||  developerRepository.findByPhoneNumber(newDeveloper.getPhoneNumber()).isPresent()){
+        // Duplicate Check
+        if (developerRepository.findByEmailOrPhoneNumber(newDeveloper.getEmail(),
+                newDeveloper.getPhoneNumber()).isPresent()) {
             return null;
         }
-        newDeveloper.setDeveloperId(idCounter.getAndIncrement());
-        developerStore.put(newDeveloper.getDeveloperId(), newDeveloper);
-        return newDeveloper;
+
+        newDeveloper.addSkill("React");
+        newDeveloper.addSkill("Java");
+        newDeveloper.addSkill("JavaScript");
+        newDeveloper.addSkill("Python");
+        newDeveloper.addSkill("Numpy");
+
+        return developerRepository.save(newDeveloper);
     }
 
     @Override
     public Developer replaceDeveloper(Long developerId, Developer newDeveloper) {
-        if (!developerStore.containsKey(developerId)) {
+        if (newDeveloper == null || !developerRepository.existsById(developerId)) {
             return null;
         }
 
         newDeveloper.setDeveloperId(developerId);
-        developerStore.put(developerId, newDeveloper);
-        return newDeveloper;
+        return developerRepository.save(newDeveloper);
     }
 
     @Override
     public Developer updateDeveloper(Long developerId, Map<String, Object> updatedValues) {
-        Developer developer = developerStore.get(developerId);
-        if (developer == null || updatedValues == null) {
+        Optional<Developer> existingDeveloper = developerRepository.findById(developerId);
+        if (existingDeveloper.isEmpty() || updatedValues == null) {
             return null;
         }
+
+        Developer developer = existingDeveloper.get();
 
         if (updatedValues.containsKey("name")) {
             developer.setName(asString(updatedValues.get("name")));
@@ -119,7 +118,7 @@ public class DeveloperServiceImpl implements DeveloperService {
             }
         }
 
-        return developer;
+        return developerRepository.save(developer);
     }
 
     private String asString(Object value) {

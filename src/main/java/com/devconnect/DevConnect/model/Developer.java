@@ -72,7 +72,6 @@ public class Developer {
     }
 
     public Developer() { // Required by JPA — must have no-arg constructor
-        createdAt = LocalDateTime.now();
     }
 
     public Developer(Long developerId, String name, String email) {
@@ -87,8 +86,8 @@ public class Developer {
         this.developerId = developerId;
         this.name = name;
         this.email = email;
-        this.phoneNumber = phoneNumber;
         this.skills = new ArrayList<>();
+        this.phoneNumber = phoneNumber;
         createdAt = LocalDateTime.now();
     }
 
@@ -109,16 +108,16 @@ public class Developer {
         this.name = name;
     }
 
-   public String getEmail() {
-       return email;
-   }
-
-    public String getPhoneNumber() {
-        return phoneNumber;
+    public String getEmail() {
+        return this.email;
     }
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public String getPhoneNumber() {
+        return phoneNumber;
     }
 
     public void setPhoneNumber(String phoneNumber) {
@@ -154,8 +153,11 @@ public class Developer {
 
     public void addSkills(List<String> skills) {
         if (skills == null) {
-            this.skills = skills;
+            this.skills = new ArrayList<>();
         } else {
+            if (this.skills == null) {
+                this.skills = new ArrayList<>();
+            }
             this.skills.addAll(skills);
         }
     }
@@ -204,4 +206,3 @@ public class Developer {
         this.updatedAt = updatedAt;
     }
 }
- 

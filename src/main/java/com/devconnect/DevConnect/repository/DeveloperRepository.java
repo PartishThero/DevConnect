@@ -1,15 +1,13 @@
 package com.devconnect.DevConnect.repository;
 
-import java.util.List;
-import java.util.Optional;
-
+import com.devconnect.DevConnect.model.Developer;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import com.devconnect.DevConnect.model.Developer;
-@SuppressWarnings("unused")
+import java.util.List;
+import java.util.Optional;
 
 /**
  * DeveloperRepository provides all database operations for Developer entities.
@@ -22,6 +20,7 @@ import com.devconnect.DevConnect.model.Developer;
  * We write ZERO SQL for standard CRUD operations.
  */
 @Repository
+@SuppressWarnings("unused")
 public interface DeveloperRepository extends JpaRepository<Developer, Long> {
 
     // ─── Methods Inherited from JpaRepository ────────────────────
@@ -41,17 +40,44 @@ public interface DeveloperRepository extends JpaRepository<Developer, Long> {
     // Spring reads the method NAME and generates SQL automatically.
     // This is called "Query Method Derivation".
 
+    /**
+     * Derived Query : SELECT * FROM developers WHERE email = ?
+     * @param email
+     * @return
+     */
     Optional<Developer> findByEmail(String email);
-    /** Derived Query : SELECT * FROM developers WHERE email = ? * @param email * @return*/
-    Optional <Developer> findByPhoneNumber(String phoneNumber);
-    /*** Derived Query : SELECT * FROM developers WHERE phone_number = ?* @param phoneNumber* @return*/
 
     /*
     SELECT * FROM developers WHERE email LIKE %domainName%
      */
     List<Developer> findByEmailContaining(String domainName);
 
-    @Query("SELECT Distinct d FROM Developer d JOIN d.skills s WHERE LOWER(s) = LOWER(:skillName)")
+    /**
+     * Derived Query : SELECT * FROM developers WHERE phone_number = ?
+     * @param phoneNumber
+     * @return
+     */
+    Optional<Developer> findByPhoneNumber(String phoneNumber);
+
+    /**
+     * Custom JPQL query for skill-based search.
+     * JPQL (Java Persistence Query Language) uses entity class names and field names,
+     * not table/column names.
+     *
+     * This query:
+     *   - Selects distinct Developer objects
+     *   - Joins on the skills collection
+     *   - Filters where skill name matches (case insensitive)
+     */
+    @Query("SELECT DISTINCT d FROM Developer d JOIN d.skills s" +
+            " WHERE LOWER(s) = LOWER(:skillName)")
     List<Developer> findDevelopersBySkill(@Param("skillName") String skill);
 
+    /**
+     * Derived Query : SELECT * FROM developers WHERE email = ? OR phone_number = ?
+     * @param email
+     * @param phoneNumber
+     * @return
+     */
+    Optional<Developer> findByEmailOrPhoneNumber(String email, String phoneNumber);
 }

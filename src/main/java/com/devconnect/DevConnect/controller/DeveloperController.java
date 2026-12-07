@@ -6,15 +6,18 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.*;
+import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/developers")
 public class DeveloperController {
 
+    /*
+     * Constructor Injection
+     */
     private final DeveloperService developerService;
 
-    // Constructor Injection
     public DeveloperController(DeveloperService developerService) {
         this.developerService = developerService;
     }
@@ -22,12 +25,13 @@ public class DeveloperController {
     @GetMapping
     public ResponseEntity<List<Developer>> getAllDevelopers() {
         List<Developer> allDevelopers = developerService.getAllDevelopers();
-        if (allDevelopers == null || allDevelopers.isEmpty()){
+        if (allDevelopers == null || allDevelopers.isEmpty()) {
             return ResponseEntity.noContent().build();
         }
         return ResponseEntity.ok(allDevelopers);
     }
 
+    // Path Variable
     @GetMapping("/{id}")
     public ResponseEntity<Developer> getDeveloperByID(@PathVariable Long id) {
         Developer developer = developerService.getDeveloperByID(id);
