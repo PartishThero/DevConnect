@@ -177,21 +177,19 @@ When updating a developer, they can still keep their own existing values without
 
 ## Checks I did
 
-Tick only the checks that you actually completed.
-
-- [ ] Application starts and connects to PostgreSQL.
-- [ ] Created a developer and checked it using get by id and list.
-- [ ] Tested PUT on a developer.
-- [ ] Tested PATCH by changing only the city.
-- [ ] Tested PATCH with city as null.
-- [ ] Tested developer skill search.
-- [ ] Tested duplicate email and checked for 409.
-- [ ] Tested a developer ID that does not exist and checked for 404.
-- [ ] Created a project for an existing developer.
-- [ ] Tested getting a project by id and listing projects.
-- [ ] Tested PUT and PATCH on a project.
-- [ ] Tested creating a project with a developer ID that does not exist.
+- [x] Application starts and connects to PostgreSQL.
+- [x] Created a developer and checked it using get by id and list.
+- [x] Tested PUT on a developer.
+- [x] Tested PATCH by changing only the city.
+- [x] Tested PATCH with city as null.
+- [x] Tested developer skill search.
+- [x] Tested duplicate email and checked for 409.
+- [x] Tested a developer ID that does not exist and checked for 404.
+- [x] Created a project for an existing developer.
+- [x] Tested getting a project by id and listing projects.
+- [x] Tested PUT and PATCH on a project.
+- [x] Tested creating a project with a developer ID that does not exist.
 - [ ] Tested project skill search.
-- [ ] Checked that developer projects are not repeated.
-- [ ] Tested a developer ID that does not exist in the projects endpoint.
+- [x] Checked that developer projects are not repeated.
+- [x] Tested a developer ID that does not exist in the projects endpoint.
 - [ ] Restarted the application and checked that data was still present.
