@@ -1,126 +1,139 @@
 package com.devconnect.DevConnect.service.Impl;
 
+import com.devconnect.DevConnect.dto.project.CreateProjectRequestDTO;
+import com.devconnect.DevConnect.dto.project.PatchProjectRequestDTO;
+import com.devconnect.DevConnect.dto.project.ProjectResponseDTO;
+import com.devconnect.DevConnect.dto.project.UpdateProjectRequestDTO;
+import com.devconnect.DevConnect.model.Developer;
 import com.devconnect.DevConnect.model.Project;
+import com.devconnect.DevConnect.model.ProjectStatus;
+import com.devconnect.DevConnect.repository.DeveloperRepository;
+import com.devconnect.DevConnect.repository.ProjectRepository;
 import com.devconnect.DevConnect.service.ProjectService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.Optional;
 
 @Service
+@Transactional
 public class ProjectServiceImpl implements ProjectService {
 
-    private final Map<Long, Project> projectStore = new ConcurrentHashMap<>();
-    private final AtomicLong idCounter = new AtomicLong(1);
+    private final ProjectRepository projectRepository;
+    private final DeveloperRepository developerRepository;
 
-    @Override
-    public List<Project> getAllProjects() {
-        return new ArrayList<>(projectStore.values());
+    public ProjectServiceImpl(ProjectRepository projectRepository, DeveloperRepository developerRepository) {
+        this.projectRepository = projectRepository;
+        this.developerRepository = developerRepository;
     }
 
     @Override
-    public Project getProjectById(Long projectId) {
-        return projectStore.get(projectId);
-    }
-
-    @Override
-    public List<Project> getAllProjectsForDeveloper(Long developerId) {
-        List<Project> developerProjects = new ArrayList<>();
-        if (developerId == null) {
-            return developerProjects;
+    @Transactional(readOnly = true)
+    public List<ProjectResponseDTO> getAllProjects() {
+        List<ProjectResponseDTO> responses = new ArrayList<>();
+        for (Project project : projectRepository.findAll()) {
+            responses.add(toResponse(project));
         }
-        for (Project project : projectStore.values()) {
-            if (developerId.equals(project.getDeveloperId())) {
-                developerProjects.add(project);
+        return responses;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ProjectResponseDTO getProjectById(Long projectId) {
+        return projectRepository.findById(projectId).map(this::toResponse).orElse(null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProjectResponseDTO> getProjectsBySkill(String skill) {
+        List<ProjectResponseDTO> responses = new ArrayList<>();
+        for (Project project : projectRepository.findProjectsBySkill(skill)) {
+            responses.add(toResponse(project));
+        }
+        return responses;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProjectResponseDTO> getAllProjectsForDeveloper(Long developerId) {
+        if (!developerRepository.existsById(developerId)) {
+            return null; // unknown developer -> controller sends 404
+        }
+        List<ProjectResponseDTO> responses = new ArrayList<>();
+        for (Project project : projectRepository.findAllByDeveloperId(developerId)) {
+            responses.add(toResponse(project));
+        }
+        return responses;
+    }
+
+    @Override
+    public ProjectResponseDTO createProject(CreateProjectRequestDTO requestDTO) {
+        // Resolve the owner id through the repository before assigning the relationship
+        Optional<Developer> owner = developerRepository.findById(requestDTO.getDeveloperId());
+        if (owner.isEmpty()) {
+            return null; // owner not found -> controller sends 404
+        }
+
+        Project project = new Project();
+        project.setOwner(owner.get());
+        project.setTitle(requestDTO.getTitle());
+        project.setDescription(requestDTO.getDescription());
+        project.setStatus(requestDTO.getStatus() == null ? ProjectStatus.OPEN : requestDTO.getStatus());
+        return toResponse(projectRepository.save(project));
+    }
+
+    @Override
+    public ProjectResponseDTO replaceProject(Long projectId, UpdateProjectRequestDTO requestDTO) {
+        Optional<Project> found = projectRepository.findById(projectId);
+        if (found.isEmpty()) {
+            return null;
+        }
+        Optional<Developer> owner = developerRepository.findById(requestDTO.getDeveloperId());
+        if (owner.isEmpty()) {
+            return null;
+        }
+
+        Project project = found.get(); // id and createdAt stay as they are
+        project.setOwner(owner.get());
+        project.setTitle(requestDTO.getTitle());
+        project.setDescription(requestDTO.getDescription());
+        project.setStatus(requestDTO.getStatus() == null ? ProjectStatus.OPEN : requestDTO.getStatus());
+        return toResponse(projectRepository.save(project));
+    }
+
+    @Override
+    public ProjectResponseDTO updateProject(Long projectId, PatchProjectRequestDTO request) {
+        Optional<Project> found = projectRepository.findById(projectId);
+        if (found.isEmpty()) {
+            return null;
+        }
+        Project project = found.get();
+
+        // null means "not sent" -> leave the existing value as it is
+        if (request.getDeveloperId() != null) {
+            Optional<Developer> owner = developerRepository.findById(request.getDeveloperId());
+            if (owner.isEmpty()) {
+                return null;
             }
+            project.setOwner(owner.get());
         }
-        return developerProjects;
+        if (request.getTitle() != null) project.setTitle(request.getTitle());
+        if (request.getDescription() != null) project.setDescription(request.getDescription());
+        if (request.getStatus() != null) project.setStatus(request.getStatus());
+        return toResponse(projectRepository.save(project));
     }
 
-    @Override
-    public Project createProject(Project newProject) {
-        if (newProject == null) {
-            return null;
-        }
-
-        newProject.setProjectId(idCounter.getAndIncrement());
-        if (newProject.getCreatedAt() == null) {
-            newProject.setCreatedAt(LocalDateTime.now());
-        }
-        newProject.setUpdatedAt(LocalDateTime.now());
-        projectStore.put(newProject.getProjectId(), newProject);
-        return newProject;
-    }
-
-    @Override
-    public Project updateProject(Long projectId, Project updatedProject) {
-        Project existingProject = projectStore.get(projectId);
-        if (existingProject == null || updatedProject == null) {
-            return null;
-        }
-
-        updatedProject.setProjectId(projectId);
-        if (updatedProject.getCreatedAt() == null) {
-            updatedProject.setCreatedAt(existingProject.getCreatedAt());
-        }
-        updatedProject.setUpdatedAt(LocalDateTime.now());
-        projectStore.put(projectId, updatedProject);
-        return updatedProject;
-    }
-
-    @Override
-    public Project updateProject(Long projectId, Map<String, Object> updatedValues) {
-        Project project = projectStore.get(projectId);
-        if (project == null || updatedValues == null) {
-            return null;
-        }
-
-        if (updatedValues.containsKey("developerId")) {
-            Object devId = updatedValues.get("developerId");
-            project.setDeveloperId(devId == null ? null : Long.valueOf(devId.toString()));
-        }
-        if (updatedValues.containsKey("title")) {
-            project.setTitle(asString(updatedValues.get("title")));
-        }
-        if (updatedValues.containsKey("description")) {
-            project.setDescription(asString(updatedValues.get("description")));
-        }
-        if (updatedValues.containsKey("status")) {
-            project.setStatus(asString(updatedValues.get("status")));
-        }
-        if (updatedValues.containsKey("techStack")) {
-            Object techStackValue = updatedValues.get("techStack");
-            if (techStackValue instanceof List<?>) {
-                List<String> techStack = new ArrayList<>();
-                for (Object tech : (List<?>) techStackValue) {
-                    if (tech != null) {
-                        techStack.add(tech.toString());
-                    }
-                }
-                project.setTechStack(techStack);
-            }
-        }
-        if (updatedValues.containsKey("repositoryUrl")) {
-            project.setRepositoryUrl(asString(updatedValues.get("repositoryUrl")));
-        }
-        if (updatedValues.containsKey("liveUrl")) {
-            project.setLiveUrl(asString(updatedValues.get("liveUrl")));
-        }
-
-        project.setUpdatedAt(LocalDateTime.now());
-        return project;
-    }
-
-    @Override
-    public boolean deleteProject(Long projectId) {
-        return projectStore.remove(projectId) != null;
-    }
-
-    private String asString(Object value) {
-        return value == null ? null : value.toString();
+    private ProjectResponseDTO toResponse(Project project) {
+        ProjectResponseDTO response = new ProjectResponseDTO();
+        response.setProjectId(project.getProjectId());
+        response.setDeveloperId(project.getOwner().getDeveloperId());
+        response.setTitle(project.getTitle());
+        response.setDescription(project.getDescription());
+        response.setStatus(project.getStatus());
+        response.setCreatedAt(project.getCreatedAt());
+        response.setUpdatedAt(project.getUpdatedAt());
+        return response;
     }
 }

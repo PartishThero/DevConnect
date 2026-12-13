@@ -4,7 +4,6 @@ import com.devconnect.DevConnect.model.Developer;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
@@ -19,7 +18,6 @@ import java.util.Optional;
  * Spring Data JPA auto-generates the implementation at startup.
  * We write ZERO SQL for standard CRUD operations.
  */
-@Repository
 @SuppressWarnings("unused")
 public interface DeveloperRepository extends JpaRepository<Developer, Long> {
 
@@ -74,17 +72,11 @@ public interface DeveloperRepository extends JpaRepository<Developer, Long> {
     List<Developer> findDevelopersBySkill(@Param("skillName") String skill);
 
     /**
-     * Derived Query : SELECT * FROM developers WHERE email = ? OR phone_number = ?
-     * @param email
-     * @param phoneNumber
-     * @return
+     * Derived Queries used for the duplicate check
+     * (linkedin_url and github_url are unique columns too)
      */
+    Optional<Developer> findByLinkedInURL(String linkedInURL);
 
-
-    Optional<Developer> findByEmailOrPhoneNumber(String email, String phoneNumber);
-
-    @Query(value = "SELECT EXISTS (SELECT 1 FROM developers WHERE " +
-            "email = :email OR phone_number = :phoneNumber)", nativeQuery = true)
-    boolean existsByEmailOrPhoneNumber(@Param("email") String email, @Param("phoneNumber") String phoneNumber);
+    Optional<Developer> findByGithubInURL(String githubInURL);
 
 }
